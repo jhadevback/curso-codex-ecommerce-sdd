@@ -10,11 +10,13 @@
 
 Tienda para Perú con precios finales en PEN. Incluye catálogo con categorías, etiquetas y slugs, administración de productos, usuarios y roles, carrito, lista de deseos, checkout, órdenes, inventario, perfil de empresa y facturas internas con PDF. El storefront y el backoffice tienen identidades visuales separadas y temas claro/oscuro independientes.
 
+- La home muestra **los 8 productos activos más recientes sin paginador** y enlaza al catálogo completo. Solo la página de catálogo incluye la búsqueda, los filtros y la paginación de todos los productos.
+- El detalle muestra una galería tipo carrusel accesible; cada producto tiene una portada para tarjetas y una colección ordenada de imágenes que incluye esa portada.
 - El checkout confirma una compra **sin pasarela de pago**. La orden nace `EN_PROCESO` y el stock se descuenta al confirmarla.
 - Una factura puede generarse desde una orden o manualmente. Facturar la orden la pasa a `FACTURADO`; una orden solo puede tener una factura. La factura manual no modifica inventario.
 - Las facturas son **documentos internos**, no comprobantes fiscales electrónicos.
 - `ADMIN` configura nombre visible, razón social, identificador fiscal y dirección física de la tienda. La orden y la factura conservan una copia histórica de los datos de empresa aplicables.
-- Fuera del primer alcance: cobro real, emisión fiscal electrónica, envíos, despacho, devoluciones, cancelaciones de orden, variantes de producto, múltiples almacenes y carga de imágenes al servidor.
+- Fuera del primer alcance: cobro real, emisión fiscal electrónica, envíos, despacho, devoluciones, cancelaciones de orden, variantes de producto, múltiples almacenes y carga de imágenes por usuarios al servidor. Los recursos locales del seed no constituyen una función de subida.
 
 ## Arquitectura planificada
 
@@ -35,10 +37,16 @@ packages/api-contract (OpenAPI y cliente/tipos generados)
 - Mantener un servicio API modular con límites para catálogo, acceso, carrito, órdenes, inventario y facturación. En cada módulo, separar transporte REST, aplicación, dominio y persistencia. Evitar acceso directo a tablas de otros módulos.
 - PostgreSQL y sus migraciones pertenecen al backend. La web comparte el contrato HTTP y sus tipos generados, nunca modelos de persistencia.
 - Inventario es la fuente del stock. El stock mostrado con un producto es una lectura de inventario, no un segundo valor editable en catálogo.
-- Guardar dinero en unidades monetarias menores enteras. Cada producto representa una unidad vendible y su imagen es inicialmente una URL.
+- Guardar dinero en unidades monetarias menores enteras. Cada producto representa una unidad vendible. Modelar `ProductImage` con URL, texto alternativo, posición y marca de portada; usar la portada en grids/listas y la galería ordenada en el detalle.
 - Mantener dos layouts y sistemas de tokens visuales separados: storefront comercial y backoffice minimalista, elegante y empresarial. Cada uno tiene un switch claro/oscuro con preferencia propia guardada en el navegador; el tema de un área no cambia el de la otra.
 - El backoffice abre en un dashboard: `ADMIN` ve productos activos, productos sin stock, órdenes `EN_PROCESO` y facturas; `BILLING` ve solo órdenes `EN_PROCESO` y facturas. Calcular indicadores en la API respetando el rol.
-- Tienda: navbar superior, logo SVG, contador del carrito, hero con buscador y filtros izquierdos colapsables. Backoffice: menú izquierdo colapsable, filtros derechos colapsables y búsqueda sobre las tablas. Usar avisos de éxito/error y confirmar eliminaciones o desactivaciones con un modal accesible.
+- Tienda: navbar superior, logo SVG, contador del carrito, hero con buscador, últimos 8 productos en home, catálogo completo con filtros izquierdos colapsables y galería en detalle. Backoffice: menú izquierdo colapsable, filtros derechos colapsables y búsqueda sobre las tablas. Usar avisos de éxito/error y confirmar eliminaciones o desactivaciones con un modal accesible.
+
+## Datos de demostración
+
+- Preparar un seed **explícito, repetible y exclusivo de desarrollo** con 20 productos tecnológicos, categorías, etiquetas, stock y al menos dos imágenes por producto. Servir los recursos visuales de ejemplo localmente desde la API; no depender de imágenes externas en tiempo de ejecución de la demo.
+- Preparar una cuenta `ADMIN` y una `USER` de ejemplo. Leer sus contraseñas de variables de entorno de desarrollo, nunca guardarlas en el repositorio; almacenar credenciales de forma segura y rechazar el seed en producción.
+- Repetir el seed no debe duplicar productos, cuentas ni movimientos iniciales de inventario. Ejecutarlo después de migrar, no como paso automático de producción.
 
 ## Invariantes de negocio y seguridad
 
@@ -59,7 +67,7 @@ packages/api-contract (OpenAPI y cliente/tipos generados)
 | Capacidad | Rutas candidatas | Acceso |
 | --- | --- | --- |
 | Sesión | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | Público o autenticado según operación |
-| Catálogo | `GET /api/products`, `GET /api/products/{id}` | Público |
+| Catálogo | `GET /api/products`, `GET /api/products/{id}` y consulta limitada de los 8 activos más recientes para home | Público |
 | Productos administrativos | `POST /api/products`, `PATCH /api/products/{id}` | `ADMIN` |
 | Categorías y etiquetas | Listado, filtros y administración bajo `/api/categories` y recursos de etiquetas por definir | Público para consulta; `ADMIN` para cambios |
 | Carrito | Operaciones de consulta, líneas y vaciado bajo `/api/cart` | `USER`, solo el propio |
@@ -86,8 +94,9 @@ Las skills están en `.agents/skills/<nombre>/SKILL.md`. Lee la pertinente antes
 | `openspec-sync-specs` | Sincronizar specs delta con specs principales sin archivar. |
 | `openspec-archive-change` | Archivar un cambio completado. |
 | `react-rules` | Crear una aplicación o componente React, o modificar componentes, hooks, estado, formularios o lógica UI en React/TypeScript. |
+| `frontend-design` | Diseñar o transformar la apariencia de la tienda o del backoffice con una dirección visual intencional y diferenciada. |
 
-Para implementar `ecommerce-tecnologico`, seguir `openspec-apply-change` y sus tareas; aplicar también `react-rules` al trabajo de la web React. Una exploración o propuesta no autoriza por sí sola la implementación.
+Para implementar `ecommerce-tecnologico`, seguir `openspec-apply-change` y sus tareas; aplicar también `react-rules` al trabajo de la web React y `frontend-design` cuando se construyan o rediseñen sus interfaces. Una exploración o propuesta no autoriza por sí sola la implementación.
 
 ## Verificación
 

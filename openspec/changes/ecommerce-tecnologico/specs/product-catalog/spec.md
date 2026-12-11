@@ -22,7 +22,7 @@ El sistema SHALL mostrar únicamente productos activos, con búsqueda por nombre
 - **THEN** la API rechaza la solicitud con un error de validación
 
 ### Requirement: Detalle y disponibilidad
-El sistema SHALL exponer id, nombre, descripción, precio en PEN, imagen, fecha de creación, estado, slug, categoría, etiquetas y stock disponible de cada producto activo.
+El sistema SHALL exponer id, nombre, descripción, precio en PEN, imagen de portada, galería de imágenes, fecha de creación, estado, slug, categoría, etiquetas y stock disponible de cada producto activo.
 
 #### Scenario: Producto activo
 - **WHEN** un visitante abre el detalle de un producto activo
@@ -33,7 +33,7 @@ El sistema SHALL exponer id, nombre, descripción, precio en PEN, imagen, fecha 
 - **THEN** el detalle público no revela el producto como disponible para compra
 
 ### Requirement: Administración de productos
-El sistema SHALL permitir a ADMIN crear y editar productos con nombre, descripción, precio no negativo, imagen, categoría, etiquetas, slug y estado activo o inactivo.
+El sistema SHALL permitir a ADMIN crear y editar productos con nombre, descripción, precio no negativo, portada, imágenes de galería, categoría, etiquetas, slug y estado activo o inactivo.
 
 #### Scenario: Alta válida
 - **WHEN** ADMIN envía datos válidos para un producto nuevo
@@ -42,6 +42,17 @@ El sistema SHALL permitir a ADMIN crear y editar productos con nombre, descripci
 #### Scenario: Datos inválidos
 - **WHEN** ADMIN envía un precio negativo o faltan campos obligatorios
 - **THEN** la operación se rechaza sin modificar el producto
+
+### Requirement: Imágenes de producto
+Cada producto SHALL tener una imagen de portada usada en tarjetas y una galería ordenada para el detalle que incluya la portada; la API SHALL conservar el orden definido por ADMIN.
+
+#### Scenario: Tarjeta de producto
+- **WHEN** se muestra un producto en un grid o listado del catálogo
+- **THEN** se usa su imagen de portada
+
+#### Scenario: Detalle de producto
+- **WHEN** se consulta el detalle de un producto con varias imágenes
+- **THEN** la API entrega la galería en el orden configurado e identifica la portada
 
 ### Requirement: Retiro de productos
 El sistema SHALL desactivar productos en lugar de borrarlos cuando tengan referencias en órdenes o movimientos de inventario.
@@ -82,3 +93,14 @@ La API SHALL permitir a ADMIN buscar, filtrar y paginar productos y categorías,
 #### Scenario: Administración paginada
 - **WHEN** ADMIN busca productos de una categoría con estado inactivo
 - **THEN** recibe la página solicitada, el total filtrado y los metadatos de paginación
+
+### Requirement: Catálogo de demostración en desarrollo
+El entorno de desarrollo SHALL poder cargarse de forma repetible con 20 productos tecnológicos de ejemplo, cada uno con categoría, precio, stock, portada y al menos otra imagen de galería, sin duplicarlos al repetir la carga.
+
+#### Scenario: Primera carga de ejemplos
+- **WHEN** se ejecuta el seed en una base de desarrollo vacía
+- **THEN** quedan disponibles 20 productos de ejemplo con imágenes y existencias para probar catálogo y detalle
+
+#### Scenario: Repetición del seed
+- **WHEN** se ejecuta de nuevo el seed sobre los mismos datos de desarrollo
+- **THEN** no se duplican productos ni movimientos iniciales de inventario

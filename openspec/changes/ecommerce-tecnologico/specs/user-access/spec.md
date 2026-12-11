@@ -53,3 +53,18 @@ El sistema SHALL permitir a ADMIN consultar y gestionar cuentas y roles; SHALL i
 #### Scenario: Búsqueda paginada de clientes
 - **WHEN** ADMIN busca usuarios por nombre o correo y solicita una página
 - **THEN** recibe solo coincidencias autorizadas, su total filtrado y metadatos de paginación comunes
+
+### Requirement: Cuentas de demostración en desarrollo
+El entorno de desarrollo SHALL permitir cargar una cuenta ADMIN y una cuenta USER de ejemplo con credenciales configuradas fuera del repositorio; la carga SHALL ser repetible y no SHALL habilitar cuentas de demostración en producción.
+
+#### Scenario: Primera carga de cuentas
+- **WHEN** se ejecuta el seed con credenciales de desarrollo configuradas
+- **THEN** existen una cuenta ADMIN y una USER utilizables para probar sus permisos respectivos
+
+#### Scenario: Repetición del seed
+- **WHEN** se ejecuta de nuevo el seed de desarrollo
+- **THEN** no se duplican las cuentas de ejemplo ni se amplían sus roles
+
+#### Scenario: Entorno de producción
+- **WHEN** se intenta ejecutar el seed de demostración en producción
+- **THEN** se rechaza sin crear cuentas de ejemplo

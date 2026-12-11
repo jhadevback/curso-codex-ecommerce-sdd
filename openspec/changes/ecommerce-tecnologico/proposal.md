@@ -8,8 +8,11 @@ Se necesita una tienda de productos tecnológicos que permita comprar con contro
 
 - Crear un monorepo con frontend Next.js/TypeScript y backend REST independiente, ambos ejecutables por separado; PostgreSQL será accesible solo desde el backend. El frontend consumirá exclusivamente la API, sin Server Actions para negocio ni datos.
 - Publicar catálogo con búsqueda, paginación, detalle y disponibilidad; permitir a ADMIN crear, editar y desactivar productos.
+- Diferenciar la home, que muestra los 8 productos activos más recientes sin paginación, de la página de catálogo completo con búsqueda, filtros y paginador.
+- Ofrecer una imagen de portada por producto para tarjetas y una galería ordenada tipo carrusel en el detalle; preparar un seed de desarrollo con 20 productos tecnológicos y sus imágenes.
 - Organizar productos con categorías administrables, etiquetas y slugs; ofrecer filtros colapsables en el catálogo público y en los listados del backoffice.
 - Incorporar registro, inicio y cierre de sesión y autorización para ADMIN, BILLING y USER.
+- Preparar cuentas de ejemplo ADMIN y USER solo para desarrollo, con credenciales configuradas fuera del repositorio.
 - Ofrecer una tienda con layout reutilizable, navegación superior, logo SVG, hero tecnológico con buscador, contador del carrito, avisos de operaciones y confirmación antes de eliminar.
 - Dar al storefront una identidad visual propia de e-commerce, distinta del backoffice, con tema claro y oscuro seleccionables y preferencia persistente independiente.
 - Ofrecer un backoffice con navegación lateral izquierda colapsable, búsquedas sobre sus listados, filtros colapsables y paginación desde la API con una estructura uniforme.
@@ -43,4 +46,4 @@ Ninguna; no existen especificaciones previas.
 
 ## Impact
 
-Se crearán las aplicaciones web y API, el contrato HTTP compartido, la persistencia PostgreSQL y componentes visuales reutilizables con sistemas de diseño separados. El dashboard requiere agregados de la API según rol; las preferencias de tema pertenecen a la presentación. Se amplían modelos, búsquedas y listados para categorías, etiquetas, deseos y perfil de empresa. La primera versión se limita a una tienda para Perú con facturas internas: no integra pasarela de pago, emisión fiscal electrónica, envíos ni devoluciones. Las reglas tributarias y de comprobantes fiscales deberán tratarse en un cambio posterior si se incorporan.
+Se crearán las aplicaciones web y API, el contrato HTTP compartido, la persistencia PostgreSQL y componentes visuales reutilizables con sistemas de diseño separados. El dashboard requiere agregados de la API según rol; las preferencias de tema pertenecen a la presentación. Se amplían modelos, búsquedas y listados para categorías, etiquetas, deseos, imágenes de producto y perfil de empresa. El seed y sus imágenes serán recursos de demostración en desarrollo, no datos de producción. La primera versión se limita a una tienda para Perú con facturas internas: no integra pasarela de pago, emisión fiscal electrónica, envíos ni devoluciones. Las reglas tributarias y de comprobantes fiscales deberán tratarse en un cambio posterior si se incorporan.

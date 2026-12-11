@@ -49,6 +49,35 @@ La home SHALL mostrar un hero con imagen temática de tecnología y superposici�
 - **WHEN** un visitante envía un término desde el buscador del hero
 - **THEN** ve el catálogo paginado filtrado por ese término
 
+### Requirement: Productos recientes en home
+La home SHALL mostrar los 8 productos activos más recientes por fecha de creación, con orden estable, sin paginador y con un enlace al catálogo completo.
+
+#### Scenario: Home con muchos productos
+- **WHEN** hay más de 8 productos activos
+- **THEN** la home muestra solo los 8 más recientes y ofrece acceso a la página de todos los productos
+
+#### Scenario: Home con pocos productos
+- **WHEN** hay menos de 8 productos activos
+- **THEN** la home muestra los disponibles sin completar con productos inactivos ni presentar paginación
+
+### Requirement: Catálogo completo separado
+La página de productos SHALL ofrecer todos los productos activos mediante búsqueda, filtros y paginación desde la API, independientemente del límite de la home.
+
+#### Scenario: Navegar desde home
+- **WHEN** un visitante sigue el enlace para ver todos los productos
+- **THEN** llega al catálogo completo con buscador, filtros y paginador
+
+### Requirement: Galería en detalle de producto
+El detalle SHALL mostrar la portada y las imágenes adicionales en un carrusel accesible, con controles para avanzar, retroceder y seleccionar una imagen sin alterar la selección de producto.
+
+#### Scenario: Recorrer imágenes
+- **WHEN** un visitante abre un producto con varias imágenes y usa los controles del carrusel
+- **THEN** la imagen principal visible cambia siguiendo el orden de la galería
+
+#### Scenario: Navegación por teclado
+- **WHEN** un visitante enfoca los controles del carrusel y usa el teclado
+- **THEN** puede recorrer las imágenes y conocer cuál está seleccionada
+
 ### Requirement: Filtros públicos colapsables
 El catálogo SHALL mostrar filtros en una barra lateral izquierda colapsable; al aplicarlos, la lista y el total se actualizan desde la API y la paginación vuelve al inicio.
 

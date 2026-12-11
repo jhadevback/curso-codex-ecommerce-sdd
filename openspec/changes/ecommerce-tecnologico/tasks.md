@@ -4,7 +4,7 @@
 
 - [ ] 1.1 Crear workspaces `apps/web`, `apps/api` y `packages/api-contract` con comandos independientes; verificar que web y API arrancan por separado.
 - [ ] 1.2 Configurar PostgreSQL de desarrollo, migraciones y variables de entorno separadas; verificar que la API conecta y migra desde una base vacía sin que web tenga credenciales de BD.
-- [ ] 1.3 Definir el contrato OpenAPI inicial, errores estables y generación del cliente tipado; verificar que el contrato valida y el cliente se genera.
+- [ ] 1.3 Definir el contrato OpenAPI inicial, portada y galería ordenada de producto, errores estables y generación del cliente tipado; verificar que el contrato valida y el cliente se genera.
 - [ ] 1.4 Definir en OpenAPI la estructura común `items`, `page`, `pageSize`, `total` y `totalPages`, además de búsqueda, filtros y sugerencias; verificar el contrato de todos los listados y permisos de autocompletado.
 - [ ] 1.5 Crear layouts reutilizables y visualmente distintos para tienda y backoffice, logo SVG, footer, avisos y diálogo de confirmación accesible con Tailwind; verificar navegación y operación con teclado.
 - [ ] 1.6 Definir tokens y componentes de tienda online para temas claro y oscuro, con switch y preferencia propia persistente; verificar tarjetas, precios, acciones y contraste en ambos temas tras recargar.
@@ -17,16 +17,19 @@
 - [ ] 2.3 Crear pantallas de registro/login y sesión en web mediante REST; verificar registro, ingreso y salida desde el navegador.
 - [ ] 2.4 Implementar consulta y cambio de rol por ADMIN; verificar que BILLING y USER no pueden elevar permisos y que el cambio rige en la siguiente petición.
 - [ ] 2.5 Añadir búsqueda y paginación de usuarios/clientes en API y tabla administrativa; verificar filtros, total de resultados y acceso exclusivo de ADMIN.
+- [ ] 2.6 Preparar seed explícito de desarrollo para una cuenta ADMIN y una USER con credenciales de entorno; verificar login y permisos, segunda ejecución sin duplicados y rechazo en producción.
 
 ## 3. Catálogo e inventario
 
-- [ ] 3.1 Crear modelos, migraciones y API para producto, categoría, etiquetas, existencias y movimientos; verificar precio y stock no negativos, slugs únicos e integridad de referencias.
+- [ ] 3.1 Crear modelos, migraciones y API para producto con portada y galería ordenada, categoría, etiquetas, existencias y movimientos; verificar precio y stock no negativos, portada única, slugs únicos e integridad de referencias.
 - [ ] 3.2 Implementar alta, edición y desactivación de productos por ADMIN y ajustes auditables de inventario; verificar permisos, validación y conservación de historial.
 - [ ] 3.3 Implementar administración de categorías, asociación de etiquetas y slugs estables; verificar creación, edición, desactivación, colisiones y conservación de referencias.
-- [ ] 3.4 Implementar API pública y administrativa de productos y categorías con búsqueda, filtros combinados y paginación uniforme; verificar orden estable, totales filtrados y parámetros inválidos.
+- [ ] 3.4 Implementar API pública y administrativa de productos y categorías con búsqueda, filtros combinados, paginación uniforme y consulta limitada de los 8 activos más recientes; verificar orden estable, totales filtrados y parámetros inválidos.
 - [ ] 3.5 Implementar API paginada de movimientos de inventario; verificar búsqueda por producto, total filtrado y permisos de ADMIN.
-- [ ] 3.6 Crear home comercial con hero tecnológico semitransparente y buscador, catálogo con filtros colapsables a la izquierda, tarjetas de producto, detalle y panel administrativo de productos/categorías/inventario; verificar identidad de tienda distinta del backoffice, uso exclusivo de REST y estados activos/inactivos.
-- [ ] 3.7 Crear modelo, API y formulario administrativo de perfil de empresa con nombre visible, razón social, identificador fiscal y dirección física; verificar validación, permisos y actualización del nombre en el header.
+- [ ] 3.6 Preparar seed repetible de desarrollo con 20 productos, categorías, etiquetas, stock e imágenes locales servidas por la API; verificar al menos portada y otra imagen por producto, disponibilidad de recursos y ausencia de duplicados en la segunda ejecución.
+- [ ] 3.7 Crear home comercial con hero, buscador y 8 productos recientes sin paginador, catálogo completo con búsqueda/filtros/paginador y panel administrativo; verificar enlace entre home y catálogo, portada en tarjetas, uso exclusivo de REST y estados activos/inactivos.
+- [ ] 3.8 Crear galería tipo carrusel en el detalle de producto; verificar orden de imágenes, portada inicial, controles de avance/retroceso, selección y navegación con teclado.
+- [ ] 3.9 Crear modelo, API y formulario administrativo de perfil de empresa con nombre visible, razón social, identificador fiscal y dirección física; verificar validación, permisos y actualización del nombre en el header.
 
 ## 4. Carrito
 
@@ -55,4 +58,4 @@
 - [ ] 7.1 Configurar encaminamiento `/api` hacia el backend y variables de entorno por aplicación; verificar web y API desplegables independientemente y sesiones funcionales bajo el mismo origen.
 - [ ] 7.2 Implementar resumen REST autorizado y dashboard inicial del backoffice; verificar indicadores de productos activos, productos sin stock, órdenes EN_PROCESO y facturas para ADMIN, y solo órdenes/facturas para BILLING.
 - [ ] 7.3 Verificar avisos de éxito/error en login, logout, productos, carrito y demás mutaciones, y diálogo previo a eliminación/desactivación; comprobar que cancelar no envía cambios a la API.
-- [ ] 7.4 Ejecutar recorrido integrado registro → catálogo filtrado → deseos/carrito → checkout → Mis Compras → factura → PDF y verificar paginación, datos de empresa, permisos, stock y preferencias de tema independientes de extremo a extremo.
+- [ ] 7.4 Ejecutar recorrido integrado home de 8 recientes → catálogo paginado de 20 ejemplos → galería → deseos/carrito → checkout → Mis Compras → factura → PDF y verificar datos de empresa, permisos, stock y temas independientes de extremo a extremo.
