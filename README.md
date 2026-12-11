@@ -61,7 +61,7 @@ Se eligió un **backend modular en un solo servicio** para mantener límites cla
 
 ## Experiencia visual planificada
 
-La [spec del storefront](openspec/changes/ecommerce-tecnologico/specs/storefront-experience/spec.md) define una tienda online reconocible: header y navbar superiores con nombre y logo SVG, enlaces de sesión, contador del carrito, home con hero tecnológico y buscador, tarjetas de producto con precio y acciones de compra, filtros colapsables a la izquierda y footer reutilizable. La home muestra **solo los 8 productos activos más recientes, sin paginador**, y enlaza a la página de catálogo completo, que sí tiene buscador, filtros y paginación desde la API. La [spec del backoffice](openspec/changes/ecommerce-tecnologico/specs/backoffice-experience/spec.md) define una identidad **distinta**, minimalista y empresarial, con menú izquierdo colapsable, filtros derechos colapsables, búsqueda sobre las tablas y dashboard inicial.
+La [spec del storefront](openspec/changes/ecommerce-tecnologico/specs/storefront-experience/spec.md) define una tienda online reconocible: header y navbar superiores con nombre y logo SVG, enlaces de sesión, contador del carrito, home con hero tecnológico y buscador, tarjetas de producto con precio y acciones de compra, filtros colapsables a la izquierda y footer reutilizable. Debajo del hero, la home muestra **primero 3 productos destacados activos recientes, después 9 productos activos recientes y finalmente hasta 3 productos activos recientes de cada una de 2 categorías activas elegidas y ordenadas por `ADMIN`**. Estas secciones no tienen paginador y enlazan al catálogo completo o filtrado por categoría. El catálogo completo ofrece buscador, filtros y paginación desde la API. La [spec del backoffice](openspec/changes/ecommerce-tecnologico/specs/backoffice-experience/spec.md) define una identidad **distinta**, minimalista y empresarial, con menú izquierdo colapsable, filtros derechos colapsables, búsqueda sobre las tablas y dashboard inicial.
 
 Ambas áreas ofrecerán tema claro y oscuro mediante switches accesibles. Cada preferencia se conservará de forma independiente en el navegador; cambiar el tema de la tienda no cambiará el del backoffice. El dashboard mostrará indicadores de órdenes `EN_PROCESO` y facturas para `BILLING`, y además productos activos y sin stock para `ADMIN`. Los agregados provendrán de la API REST, respetando los permisos del rol.
 
@@ -75,14 +75,14 @@ La [spec de catálogo](openspec/changes/ecommerce-tecnologico/specs/product-cata
 
 - Página de catálogo completo con listado de productos activos, búsqueda por nombre o descripción, filtros de categoría, etiqueta, precio y disponibilidad, paginación desde la API, orden estable y total filtrado.
 - Detalle con `id`, nombre, descripción, precio, portada, galería ordenada de imágenes, fecha de creación, estado, slug, categoría, etiquetas y stock disponible. La galería se muestra como un carrusel accesible, con controles de avance, retroceso y selección mediante teclado.
-- Alta, edición y desactivación de productos por `ADMIN`, con validación de datos y precio no negativo. `ADMIN` también puede crear, editar y desactivar categorías; slugs únicos y estables identifican productos y categorías publicados.
+- Alta, edición, marca de destacado y desactivación de productos por `ADMIN`, con validación de datos y precio no negativo. `ADMIN` también puede crear, editar y desactivar categorías, y asignar hasta dos categorías activas a las posiciones 1 y 2 de la home; slugs únicos y estables identifican productos y categorías publicados.
 - Retiro mediante desactivación cuando existen órdenes o movimientos históricos. Los productos inactivos no se ofrecen para nuevas compras.
 
 Cada producto representa una unidad vendible y tiene una **imagen de portada** para sus tarjetas y una galería ordenada que la incluye. `ADMIN` podrá configurar las URLs de las imágenes; no se planifica carga de archivos por usuarios. Las variantes de un mismo producto no forman parte del primer alcance.
 
 ### Datos de demostración
 
-El plan incluye un **seed explícito y repetible solo para desarrollo** con 20 productos tecnológicos, categorías, etiquetas, precios, stock y al menos dos imágenes por producto: portada y otra imagen de galería. Las imágenes de ejemplo serán recursos locales servidos por la API, sin dependencia de URLs externas durante las pruebas. Ejecutar el seed dos veces no deberá duplicar productos ni movimientos iniciales de inventario.
+El plan incluye un **seed explícito y repetible solo para desarrollo** con 20 productos tecnológicos, categorías, etiquetas, precios, stock y al menos dos imágenes por producto: portada y otra imagen de galería. Al menos 3 productos activos estarán marcados como destacados y 2 categorías activas ocuparán las posiciones de la home, cada una con al menos 3 productos activos. Las imágenes de ejemplo serán recursos locales servidos por la API, sin dependencia de URLs externas durante las pruebas. Ejecutar el seed dos veces no deberá duplicar productos ni movimientos iniciales de inventario.
 
 También se crearán una cuenta `ADMIN` y una cuenta `USER` de ejemplo para desarrollo. Sus credenciales vendrán de variables de entorno, no del repositorio; el seed deberá rechazar su ejecución en producción. No hay productos, imágenes ni cuentas de ejemplo creados todavía: forman parte de las tareas futuras.
 
@@ -141,7 +141,7 @@ La [spec de facturación](openspec/changes/ecommerce-tecnologico/specs/internal-
 
 | Dominio | Entidades previstas | Relación principal |
 | --- | --- | --- |
-| Catálogo | `Product`, `ProductImage`, `Category`, `Tag` | Un producto tiene categoría principal, etiquetas, slug, portada y galería; expone el stock por consulta al inventario. |
+| Catálogo | `Product`, `ProductImage`, `Category`, `Tag` | Un producto tiene categoría principal, etiquetas, slug, portada, galería y marca opcional de destacado; la categoría puede ocupar una de las dos posiciones de la home. El stock se consulta al inventario. |
 | Acceso | `User`, `Session`, `Role` | El usuario posee carrito y órdenes; su rol determina permisos. |
 | Carrito | `Cart`, `CartItem` | Cada línea referencia un producto y una cantidad deseada. |
 | Deseos | `WishlistItem` | Relación única entre usuario y producto, sin reserva de stock. |
@@ -159,7 +159,7 @@ Los importes se guardarán en unidades monetarias menores enteras para evitar er
 - Falla cualquier parte del checkout: no se crea una orden parcial ni se pierde el carrito.
 - Se repite checkout con la misma clave de intento: se recupera la orden original sin un segundo descuento.
 - Se desactiva un producto del carrito: no puede comprarse.
-- La home muestra los 8 productos activos más recientes sin paginar; el enlace al catálogo permite recorrer todos los productos con filtros y paginación.
+- La home muestra en orden 3 destacados recientes, 9 productos recientes y hasta 3 recientes por cada una de las 2 categorías seleccionadas; omite secciones vacías, excluye elementos inactivos y no pagina. Un producto puede repetirse entre secciones; el catálogo completo mantiene filtros y paginación.
 - Cada tarjeta utiliza la portada y el detalle permite recorrer la galería con teclado.
 - Ejecutar dos veces el seed de desarrollo no duplica productos, existencias iniciales ni cuentas; en producción se rechaza.
 - Dos solicitudes facturan simultáneamente la misma orden: solo una factura queda vinculada y la orden pasa a `FACTURADO` una vez.

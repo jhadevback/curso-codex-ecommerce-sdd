@@ -33,7 +33,7 @@ El sistema SHALL exponer id, nombre, descripción, precio en PEN, imagen de port
 - **THEN** el detalle público no revela el producto como disponible para compra
 
 ### Requirement: Administración de productos
-El sistema SHALL permitir a ADMIN crear y editar productos con nombre, descripción, precio no negativo, portada, imágenes de galería, categoría, etiquetas, slug y estado activo o inactivo.
+El sistema SHALL permitir a ADMIN crear y editar productos con nombre, descripción, precio no negativo, portada, imágenes de galería, categoría, etiquetas, slug, estado activo o inactivo y marca de destacado para la home.
 
 #### Scenario: Alta válida
 - **WHEN** ADMIN envía datos válidos para un producto nuevo
@@ -42,6 +42,10 @@ El sistema SHALL permitir a ADMIN crear y editar productos con nombre, descripci
 #### Scenario: Datos inválidos
 - **WHEN** ADMIN envía un precio negativo o faltan campos obligatorios
 - **THEN** la operación se rechaza sin modificar el producto
+
+#### Scenario: Cambiar producto destacado
+- **WHEN** ADMIN activa o desactiva la marca de destacado de un producto
+- **THEN** la selección de destacados de la home refleja el cambio si el producto está activo
 
 ### Requirement: Imágenes de producto
 Cada producto SHALL tener una imagen de portada usada en tarjetas y una galería ordenada para el detalle que incluya la portada; la API SHALL conservar el orden definido por ADMIN.
@@ -66,7 +70,7 @@ El sistema SHALL desactivar productos en lugar de borrarlos cuando tengan refere
 - **THEN** la API deniega la operación
 
 ### Requirement: Categorías administrables
-El sistema SHALL permitir a ADMIN crear, editar y desactivar categorías con nombre y slug únicos; una categoría con productos asociados no SHALL borrarse físicamente.
+El sistema SHALL permitir a ADMIN crear, editar y desactivar categorías con nombre y slug únicos, y asignar hasta dos categorías activas a las posiciones 1 y 2 de la home; una categoría con productos asociados no SHALL borrarse físicamente.
 
 #### Scenario: Crear categoría
 - **WHEN** ADMIN crea una categoría con nombre y slug válidos no utilizados
@@ -75,6 +79,25 @@ El sistema SHALL permitir a ADMIN crear, editar y desactivar categorías con nom
 #### Scenario: Retirar categoría usada
 - **WHEN** ADMIN retira una categoría asociada a productos
 - **THEN** se desactiva sin perder las asociaciones históricas y deja de ofrecerse para nuevas asignaciones
+
+#### Scenario: Ordenar categorías de home
+- **WHEN** ADMIN asigna o cambia las posiciones de las categorías de home
+- **THEN** la API conserva posiciones únicas 1 y 2 y el orden seleccionado, sin permitir una tercera categoría ni publicar una categoría inactiva
+
+### Requirement: Selecciones limitadas para la home
+La API SHALL ofrecer tres selecciones sin paginación: los 3 productos activos destacados más recientes, los 9 productos activos más recientes y hasta 3 productos activos más recientes de cada una de las dos categorías activas seleccionadas por ADMIN. Cada selección SHALL ordenarse por fecha de creación descendente e id como desempate; un producto MAY aparecer en más de una sección.
+
+#### Scenario: Productos destacados y recientes
+- **WHEN** la home consulta las selecciones y hay más productos elegibles que los límites de cada sección
+- **THEN** recibe únicamente los 3 destacados y los 9 recientes correspondientes, aunque un destacado también figure entre los recientes
+
+#### Scenario: Categorías seleccionadas
+- **WHEN** hay dos categorías activas posicionadas para la home
+- **THEN** la API devuelve ambas en el orden administrado, con hasta 3 productos activos recientes de cada una
+
+#### Scenario: Menos elementos elegibles
+- **WHEN** hay menos de 3 destacados, menos de 9 productos activos o menos de 2 categorías activas seleccionadas
+- **THEN** cada selección devuelve solo los elementos disponibles, sin completar con productos o categorías inactivos
 
 ### Requirement: Etiquetas y slugs
 El sistema SHALL permitir asociar varias etiquetas a un producto y SHALL mantener slugs únicos y estables para productos y categorías publicados.
@@ -95,11 +118,11 @@ La API SHALL permitir a ADMIN buscar, filtrar y paginar productos y categorías,
 - **THEN** recibe la página solicitada, el total filtrado y los metadatos de paginación
 
 ### Requirement: Catálogo de demostración en desarrollo
-El entorno de desarrollo SHALL poder cargarse de forma repetible con 20 productos tecnológicos de ejemplo, cada uno con categoría, precio, stock, portada y al menos otra imagen de galería, sin duplicarlos al repetir la carga.
+El entorno de desarrollo SHALL poder cargarse de forma repetible con 20 productos tecnológicos de ejemplo, cada uno con categoría, precio, stock, portada y al menos otra imagen de galería; el seed SHALL incluir al menos 3 productos destacados activos y 2 categorías activas posicionadas para la home con al menos 3 productos activos cada una, sin duplicar datos al repetir la carga.
 
 #### Scenario: Primera carga de ejemplos
 - **WHEN** se ejecuta el seed en una base de desarrollo vacía
-- **THEN** quedan disponibles 20 productos de ejemplo con imágenes y existencias para probar catálogo y detalle
+- **THEN** quedan disponibles 20 productos de ejemplo con imágenes y existencias para probar catálogo, detalle y las tres secciones de la home
 
 #### Scenario: Repetición del seed
 - **WHEN** se ejecuta de nuevo el seed sobre los mismos datos de desarrollo

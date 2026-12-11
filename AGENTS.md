@@ -10,7 +10,7 @@
 
 Tienda para Perú con precios finales en PEN. Incluye catálogo con categorías, etiquetas y slugs, administración de productos, usuarios y roles, carrito, lista de deseos, checkout, órdenes, inventario, perfil de empresa y facturas internas con PDF. El storefront y el backoffice tienen identidades visuales separadas y temas claro/oscuro independientes.
 
-- La home muestra **los 8 productos activos más recientes sin paginador** y enlaza al catálogo completo. Solo la página de catálogo incluye la búsqueda, los filtros y la paginación de todos los productos.
+- Debajo del hero, la home muestra **3 productos destacados activos recientes, 9 productos activos recientes y hasta 3 productos activos recientes de cada una de 2 categorías activas elegidas y ordenadas por `ADMIN`**, en ese orden y sin paginador. Omite secciones vacías; un producto puede repetirse entre secciones. El buscador del hero conduce al catálogo completo, que ofrece búsqueda, filtros y paginación.
 - El detalle muestra una galería tipo carrusel accesible; cada producto tiene una portada para tarjetas y una colección ordenada de imágenes que incluye esa portada.
 - El checkout confirma una compra **sin pasarela de pago**. La orden nace `EN_PROCESO` y el stock se descuenta al confirmarla.
 - Una factura puede generarse desde una orden o manualmente. Facturar la orden la pasa a `FACTURADO`; una orden solo puede tener una factura. La factura manual no modifica inventario.
@@ -37,14 +37,14 @@ packages/api-contract (OpenAPI y cliente/tipos generados)
 - Mantener un servicio API modular con límites para catálogo, acceso, carrito, órdenes, inventario y facturación. En cada módulo, separar transporte REST, aplicación, dominio y persistencia. Evitar acceso directo a tablas de otros módulos.
 - PostgreSQL y sus migraciones pertenecen al backend. La web comparte el contrato HTTP y sus tipos generados, nunca modelos de persistencia.
 - Inventario es la fuente del stock. El stock mostrado con un producto es una lectura de inventario, no un segundo valor editable en catálogo.
-- Guardar dinero en unidades monetarias menores enteras. Cada producto representa una unidad vendible. Modelar `ProductImage` con URL, texto alternativo, posición y marca de portada; usar la portada en grids/listas y la galería ordenada en el detalle.
+- Guardar dinero en unidades monetarias menores enteras. Cada producto representa una unidad vendible y tiene una marca de destacado administrable. Cada categoría tiene una posición opcional 1 o 2 para la home, única entre categorías; mostrar solo categorías activas. Modelar `ProductImage` con URL, texto alternativo, posición y marca de portada; usar la portada en grids/listas y la galería ordenada en el detalle.
 - Mantener dos layouts y sistemas de tokens visuales separados: storefront comercial y backoffice minimalista, elegante y empresarial. Cada uno tiene un switch claro/oscuro con preferencia propia guardada en el navegador; el tema de un área no cambia el de la otra.
 - El backoffice abre en un dashboard: `ADMIN` ve productos activos, productos sin stock, órdenes `EN_PROCESO` y facturas; `BILLING` ve solo órdenes `EN_PROCESO` y facturas. Calcular indicadores en la API respetando el rol.
-- Tienda: navbar superior, logo SVG, contador del carrito, hero con buscador, últimos 8 productos en home, catálogo completo con filtros izquierdos colapsables y galería en detalle. Backoffice: menú izquierdo colapsable, filtros derechos colapsables y búsqueda sobre las tablas. Usar avisos de éxito/error y confirmar eliminaciones o desactivaciones con un modal accesible.
+- Tienda: navbar superior, logo SVG, contador del carrito, hero con buscador, secciones de 3 destacados, 9 recientes y 2 categorías ordenadas con hasta 3 productos cada una, catálogo completo con filtros izquierdos colapsables y galería en detalle. Backoffice: menú izquierdo colapsable, filtros derechos colapsables y búsqueda sobre las tablas. Usar avisos de éxito/error y confirmar eliminaciones o desactivaciones con un modal accesible.
 
 ## Datos de demostración
 
-- Preparar un seed **explícito, repetible y exclusivo de desarrollo** con 20 productos tecnológicos, categorías, etiquetas, stock y al menos dos imágenes por producto. Servir los recursos visuales de ejemplo localmente desde la API; no depender de imágenes externas en tiempo de ejecución de la demo.
+- Preparar un seed **explícito, repetible y exclusivo de desarrollo** con 20 productos tecnológicos, categorías, etiquetas, stock y al menos dos imágenes por producto. Marcar al menos 3 productos activos como destacados y posicionar 2 categorías activas con al menos 3 productos activos cada una. Servir los recursos visuales de ejemplo localmente desde la API; no depender de imágenes externas en tiempo de ejecución de la demo.
 - Preparar una cuenta `ADMIN` y una `USER` de ejemplo. Leer sus contraseñas de variables de entorno de desarrollo, nunca guardarlas en el repositorio; almacenar credenciales de forma segura y rechazar el seed en producción.
 - Repetir el seed no debe duplicar productos, cuentas ni movimientos iniciales de inventario. Ejecutarlo después de migrar, no como paso automático de producción.
 
@@ -52,7 +52,7 @@ packages/api-contract (OpenAPI y cliente/tipos generados)
 
 - La API calcula subtotales y totales. El carrito no reserva stock. Durante checkout revalidar productos activos, precio aceptado y existencias.
 - La lista de deseos pertenece al usuario, no reserva stock y no permite comprar directamente productos inactivos. Categorías y productos publicados usan slugs únicos y estables; `ADMIN` puede administrar categorías.
-- Buscar, filtrar y paginar los listados en la API. Usar la misma estructura `items`, `page`, `pageSize`, `total` y `totalPages`; no descargar listados completos para paginar, hacer autocompletado o calcular el dashboard en la web.
+- Buscar, filtrar y paginar los listados completos en la API. Usar la misma estructura `items`, `page`, `pageSize`, `total` y `totalPages`; no descargar listados completos para paginar, hacer autocompletado o calcular el dashboard en la web. Las selecciones limitadas para la home no se paginan: la API entrega 3 destacados, 9 recientes y hasta 3 por categoría, ordenados por fecha de creación descendente e id como desempate.
 - Crear orden y líneas, descontar stock, registrar movimientos y vaciar el carrito en una transacción. Ante un fallo, no crear una orden parcial ni perder el carrito.
 - Impedir stock negativo bajo concurrencia y hacer checkout idempotente para evitar órdenes y descuentos duplicados.
 - La orden guarda una instantánea de nombres, precios, cantidades y datos de empresa. La factura guarda sus propios datos; cambios posteriores del catálogo o perfil no reescriben el historial.
@@ -67,9 +67,9 @@ packages/api-contract (OpenAPI y cliente/tipos generados)
 | Capacidad | Rutas candidatas | Acceso |
 | --- | --- | --- |
 | Sesión | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | Público o autenticado según operación |
-| Catálogo | `GET /api/products`, `GET /api/products/{id}` y consulta limitada de los 8 activos más recientes para home | Público |
-| Productos administrativos | `POST /api/products`, `PATCH /api/products/{id}` | `ADMIN` |
-| Categorías y etiquetas | Listado, filtros y administración bajo `/api/categories` y recursos de etiquetas por definir | Público para consulta; `ADMIN` para cambios |
+| Catálogo | `GET /api/products`, `GET /api/products/{id}` y consulta de home para 3 destacados, 9 recientes y hasta 3 por cada una de 2 categorías elegidas; ruta concreta por definir en OpenAPI | Público |
+| Productos administrativos | `POST /api/products`, `PATCH /api/products/{id}`, incluida la marca de destacado | `ADMIN` |
+| Categorías y etiquetas | Listado, filtros y administración bajo `/api/categories`, incluidas las posiciones 1 y 2 de la home; recursos de etiquetas por definir | Público para consulta; `ADMIN` para cambios |
 | Carrito | Operaciones de consulta, líneas y vaciado bajo `/api/cart` | `USER`, solo el propio |
 | Lista de deseos | Consulta y cambios bajo `/api/wishlist` | `USER`, solo la propia |
 | Órdenes | Checkout, Mis Compras y consulta administrativa bajo `/api/orders` | `USER` para propias; `ADMIN` y `BILLING` para gestión |

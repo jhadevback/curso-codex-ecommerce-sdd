@@ -8,7 +8,7 @@ Se necesita una tienda de productos tecnológicos que permita comprar con contro
 
 - Crear un monorepo con frontend Next.js/TypeScript y backend REST independiente, ambos ejecutables por separado; PostgreSQL será accesible solo desde el backend. El frontend consumirá exclusivamente la API, sin Server Actions para negocio ni datos.
 - Publicar catálogo con búsqueda, paginación, detalle y disponibilidad; permitir a ADMIN crear, editar y desactivar productos.
-- Diferenciar la home, que muestra los 8 productos activos más recientes sin paginación, de la página de catálogo completo con búsqueda, filtros y paginador.
+- Diferenciar la home del catálogo completo: mostrar primero los 3 productos destacados activos más recientes, luego los 9 productos activos más recientes y finalmente hasta 3 productos recientes de cada una de 2 categorías activas que ADMIN selecciona y ordena. La home no pagina; el catálogo completo conserva búsqueda, filtros y paginador.
 - Ofrecer una imagen de portada por producto para tarjetas y una galería ordenada tipo carrusel en el detalle; preparar un seed de desarrollo con 20 productos tecnológicos y sus imágenes.
 - Organizar productos con categorías administrables, etiquetas y slugs; ofrecer filtros colapsables en el catálogo público y en los listados del backoffice.
 - Incorporar registro, inicio y cierre de sesión y autorización para ADMIN, BILLING y USER.

@@ -49,16 +49,20 @@ La home SHALL mostrar un hero con imagen temática de tecnología y superposici�
 - **WHEN** un visitante envía un término desde el buscador del hero
 - **THEN** ve el catálogo paginado filtrado por ese término
 
-### Requirement: Productos recientes en home
-La home SHALL mostrar los 8 productos activos más recientes por fecha de creación, con orden estable, sin paginador y con un enlace al catálogo completo.
+### Requirement: Secciones de productos en home
+Debajo del hero, la home SHALL mostrar, en este orden, los 3 productos destacados activos más recientes, los 9 productos activos más recientes y hasta 3 productos activos recientes de cada una de las 2 categorías activas seleccionadas y ordenadas por ADMIN. Las secciones SHALL usar el orden estable y los límites devueltos por la API, no tendrán paginador y ofrecerán acceso al catálogo completo o a la vista filtrada de la categoría. Un producto MAY aparecer en varias secciones.
 
-#### Scenario: Home con muchos productos
-- **WHEN** hay más de 8 productos activos
-- **THEN** la home muestra solo los 8 más recientes y ofrece acceso a la página de todos los productos
+#### Scenario: Home con catálogo amplio
+- **WHEN** hay más productos elegibles que los límites de cada sección
+- **THEN** la home muestra primero 3 destacados, luego 9 recientes y después las 2 categorías en el orden administrado, con 3 productos por categoría, sin paginador
 
-#### Scenario: Home con pocos productos
-- **WHEN** hay menos de 8 productos activos
-- **THEN** la home muestra los disponibles sin completar con productos inactivos ni presentar paginación
+#### Scenario: Home con pocos productos o categorías
+- **WHEN** alguna selección contiene menos productos o hay menos de 2 categorías activas seleccionadas
+- **THEN** la home muestra solo los elementos disponibles y omite las secciones vacías, sin completar con elementos inactivos
+
+#### Scenario: Producto presente en varias secciones
+- **WHEN** un producto destacado también está entre los 9 más recientes o en una categoría seleccionada
+- **THEN** puede mostrarse en cada sección correspondiente sin alterar el orden ni el límite de las otras selecciones
 
 ### Requirement: Catálogo completo separado
 La página de productos SHALL ofrecer todos los productos activos mediante búsqueda, filtros y paginación desde la API, independientemente del límite de la home.
