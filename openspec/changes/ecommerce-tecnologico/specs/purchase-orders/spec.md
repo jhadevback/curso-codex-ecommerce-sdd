@@ -7,7 +7,7 @@ Convierte un carrito válido en una compra persistente y permite consultar y ges
 ## ADDED Requirements
 
 ### Requirement: Confirmación de compra
-El sistema SHALL permitir a USER confirmar un carrito no vacío sin cobro integrado; SHALL recalcular precios y disponibilidad y crear una orden EN_PROCESO con sus líneas y totales históricos.
+El sistema SHALL permitir a USER confirmar un carrito no vacío sin cobro integrado; SHALL recalcular precios y disponibilidad y crear una orden EN_PROCESO con líneas, totales y datos de empresa históricos.
 
 #### Scenario: Checkout válido
 - **WHEN** USER confirma un carrito con productos activos, stock suficiente y datos requeridos válidos
@@ -39,9 +39,24 @@ USER SHALL consultar únicamente sus órdenes en Mis Compras; ADMIN y BILLING SH
 - **WHEN** USER intenta consultar una orden de otra cuenta
 - **THEN** la API deniega el acceso
 
+#### Scenario: Listado paginado de Mis Compras
+- **WHEN** USER consulta una página de sus órdenes
+- **THEN** recibe únicamente sus órdenes y los metadatos de paginación comunes
+
+#### Scenario: Búsqueda administrativa
+- **WHEN** ADMIN o BILLING busca y filtra órdenes por cliente, fecha o estado
+- **THEN** recibe la página solicitada y el total de órdenes coincidentes
+
 ### Requirement: Estados de orden
 Una orden nueva SHALL estar EN_PROCESO; la emisión de su factura SHALL pasarla a FACTURADO. El sistema SHALL impedir transiciones que contradigan una factura ya emitida.
 
 #### Scenario: Orden facturada
 - **WHEN** se emite exitosamente una factura desde una orden EN_PROCESO
 - **THEN** la orden queda FACTURADO y mantiene sus datos comerciales originales
+
+### Requirement: Identidad de empresa histórica
+La orden SHALL conservar una copia de la razón social, identificador fiscal y dirección física vigentes de la tienda al confirmarse.
+
+#### Scenario: Cambio posterior del perfil
+- **WHEN** ADMIN edita los datos de empresa después de confirmar una orden
+- **THEN** la orden existente conserva los datos de empresa originales

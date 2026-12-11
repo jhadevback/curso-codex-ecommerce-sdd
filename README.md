@@ -11,13 +11,13 @@ El cambio activo es [`ecommerce-tecnologico`](openspec/changes/ecommerce-tecnolo
 | [Propuesta](openspec/changes/ecommerce-tecnologico/proposal.md) | Motivación, alcance y capacidades nuevas. |
 | [Especificaciones](openspec/changes/ecommerce-tecnologico/specs/) | Requisitos observables y escenarios de aceptación por capacidad. |
 | [Diseño](openspec/changes/ecommerce-tecnologico/design.md) | Arquitectura, modelo, decisiones y riesgos. |
-| [Tareas](openspec/changes/ecommerce-tecnologico/tasks.md) | 23 pasos de implementación y verificación ordenados por dependencias. |
+| [Tareas](openspec/changes/ecommerce-tecnologico/tasks.md) | 36 pasos de implementación y verificación ordenados por dependencias. |
 
 Este README resume las exploraciones previas y esos artefactos. Ante una diferencia de detalle, las especificaciones del cambio y su diseño describen el alcance planificado con mayor precisión.
 
 ## Objetivo y primer alcance
 
-La aplicación permitirá descubrir productos tecnológicos, administrar su catálogo y existencias, mantener un carrito, confirmar compras y consultar órdenes. Personal autorizado podrá gestionar órdenes y emitir facturas internas, asociadas a una orden o creadas manualmente.
+La aplicación permitirá descubrir productos tecnológicos, administrar categorías, etiquetas, catálogo y existencias, mantener carrito y lista de deseos, confirmar compras y consultar órdenes. Personal autorizado podrá gestionar órdenes, editar los datos de la empresa y emitir facturas internas, asociadas a una orden o creadas manualmente. La tienda pública y el backoffice tendrán identidades visuales diferenciadas y temas claro/oscuro independientes.
 
 El primer alcance se orienta a **Perú**, usa **PEN** y contempla **documentos internos de facturación**, sin afirmar validez como comprobantes fiscales electrónicos. El checkout **confirma una orden sin cobrar mediante una pasarela de pagos**. Los precios se tratarán como importes finales; no se ha definido un cálculo tributario separado.
 
@@ -37,7 +37,7 @@ PostgreSQL
 ```
 
 - **Monorepo:** aplicaciones web y API en el mismo repositorio, con comandos y configuraciones para ejecutarse independientemente.
-- **Frontend:** Next.js con TypeScript para catálogo, formularios, carrito, checkout, Mis Compras y paneles administrativos. Consume exclusivamente la API REST, tanto desde el servidor de Next.js como desde el navegador.
+- **Frontend:** Next.js con TypeScript para tienda pública, catálogo, carrito, deseos, checkout, Mis Compras y backoffice con dashboard. Consume exclusivamente la API REST, tanto desde el servidor de Next.js como desde el navegador.
 - **Backend:** API REST independiente, planificada como un servicio modular en NestJS. Concentra validación, reglas de negocio, autenticación, autorización y transacciones. Sus módulos separan transporte HTTP, aplicación, dominio y persistencia.
 - **Datos:** PostgreSQL accesible solo desde el backend. Inventario es el dueño de las existencias; catálogo y frontend las consultan mediante la API.
 - **Contrato:** OpenAPI en `packages/api-contract`, con tipos o cliente generados. Se comparten contratos HTTP, no modelos internos de la base de datos.
@@ -59,15 +59,23 @@ openspec/
 
 Se eligió un **backend modular en un solo servicio** para mantener límites claros sin introducir desde el principio coordinación distribuida entre microservicios. Las transacciones de checkout y facturación se resolverán en una base PostgreSQL. El diseño completo y las alternativas consideradas están en [design.md](openspec/changes/ecommerce-tecnologico/design.md).
 
+## Experiencia visual planificada
+
+La [spec del storefront](openspec/changes/ecommerce-tecnologico/specs/storefront-experience/spec.md) define una tienda online reconocible: header y navbar superiores con nombre y logo SVG, enlaces de sesión, contador del carrito, home con hero tecnológico y buscador, tarjetas de producto con precio y acciones de compra, filtros colapsables a la izquierda y footer reutilizable. La [spec del backoffice](openspec/changes/ecommerce-tecnologico/specs/backoffice-experience/spec.md) define una identidad **distinta**, minimalista y empresarial, con menú izquierdo colapsable, filtros derechos colapsables, búsqueda sobre las tablas y dashboard inicial.
+
+Ambas áreas ofrecerán tema claro y oscuro mediante switches accesibles. Cada preferencia se conservará de forma independiente en el navegador; cambiar el tema de la tienda no cambiará el del backoffice. El dashboard mostrará indicadores de órdenes `EN_PROCESO` y facturas para `BILLING`, y además productos activos y sin stock para `ADMIN`. Los agregados provendrán de la API REST, respetando los permisos del rol.
+
+Los listados se buscarán, filtrarán y paginarán **desde el backend** con una estructura de respuesta común: `items`, `page`, `pageSize`, `total` y `totalPages`. Las operaciones mostrarán avisos breves de éxito o error. Antes de eliminar o desactivar desde la interfaz se pedirá confirmación en un modal accesible.
+
 ## Capacidades y requisitos funcionales
 
 ### Catálogo y productos
 
 La [spec de catálogo](openspec/changes/ecommerce-tecnologico/specs/product-catalog/spec.md) cubre:
 
-- Home con listado de productos activos, búsqueda por nombre o descripción, paginación, orden estable y total de resultados.
-- Detalle con `id`, nombre, descripción, precio, imagen, fecha de creación, estado y stock disponible.
-- Alta, edición y desactivación por `ADMIN`, con validación de datos y precio no negativo.
+- Home con listado de productos activos, búsqueda por nombre o descripción, filtros de categoría, etiqueta, precio y disponibilidad, paginación desde la API, orden estable y total filtrado.
+- Detalle con `id`, nombre, descripción, precio, imagen, fecha de creación, estado, slug, categoría, etiquetas y stock disponible.
+- Alta, edición y desactivación de productos por `ADMIN`, con validación de datos y precio no negativo. `ADMIN` también puede crear, editar y desactivar categorías; slugs únicos y estables identifican productos y categorías publicados.
 - Retiro mediante desactivación cuando existen órdenes o movimientos históricos. Los productos inactivos no se ofrecen para nuevas compras.
 
 Cada producto representa una unidad vendible. Las variantes de un mismo producto no forman parte del primer alcance. La imagen será inicialmente una URL proporcionada por `ADMIN`; no se planifica carga ni almacenamiento de archivos.
@@ -78,9 +86,9 @@ La [spec de acceso](openspec/changes/ecommerce-tecnologico/specs/user-access/spe
 
 | Rol | Alcance previsto |
 | --- | --- |
-| `USER` | Consultar catálogo, utilizar su propio carrito, comprar y consultar sus propias órdenes en **Mis Compras**. |
-| `BILLING` | Consultar y gestionar órdenes en el alcance inicial y emitir o consultar facturas internas. No administra productos ni inventario. |
-| `ADMIN` | Administrar productos, existencias, usuarios y roles; consultar órdenes y gestionar facturas. |
+| `USER` | Consultar catálogo, utilizar su carrito y lista de deseos, comprar y consultar sus propias órdenes en **Mis Compras**. |
+| `BILLING` | Consultar órdenes y facturas, emitir facturas y ver indicadores autorizados del dashboard. No administra productos ni inventario. |
+| `ADMIN` | Administrar productos, categorías, existencias, usuarios, roles y datos de empresa; consultar órdenes, gestionar facturas y ver el dashboard completo. |
 
 En este primer alcance, «gestionar órdenes» significa consultar listado y detalle y facturarlas. **Cancelaciones y despacho no están planificados.** Las sesiones se diseñaron con cookies seguras, HttpOnly y SameSite, revocación al salir y protección CSRF para operaciones que cambian datos. Mostrar u ocultar controles en la web no sustituye la autorización de la API.
 
@@ -89,6 +97,8 @@ En este primer alcance, «gestionar órdenes» significa consultar listado y det
 La [spec de carrito](openspec/changes/ecommerce-tecnologico/specs/shopping-cart/spec.md) permite agregar productos activos, modificar cantidades, eliminar líneas y vaciar el carrito. La API calcula subtotales y total estimado en PEN. Se rechazan cantidades no enteras, no positivas o superiores al stock disponible.
 
 **Agregar al carrito no reserva stock.** Si la disponibilidad cambia después, el carrito informa del problema y checkout vuelve a validar. Ningún total enviado por el navegador se toma como definitivo.
+
+La [lista de deseos](openspec/changes/ecommerce-tecnologico/specs/customer-wishlist/spec.md) es privada para cada `USER`, se consulta con paginación desde la API y no reserva existencias. Un producto desactivado puede seguir apareciendo como referencia, pero no se presenta como comprable.
 
 ### Órdenes y checkout
 
@@ -100,9 +110,9 @@ Carrito --> Checkout --> Orden EN_PROCESO --> Facturacion --> Orden FACTURADO
                             +--> descuento de stock
 ```
 
-Durante checkout, la API vuelve a comprobar autenticación, carrito no vacío, productos activos, precio aceptado y stock suficiente. Una compra válida crea la orden `EN_PROCESO`, registra sus líneas e importes históricos, descuenta existencias y vacía el carrito en una operación consistente. Si alguna línea falla, no se crea una orden parcial, no se descuenta stock y se conserva el carrito. Si el precio cambió, se pide aceptar el total actualizado antes de confirmar.
+Durante checkout, la API vuelve a comprobar autenticación, perfil de empresa completo, carrito no vacío, productos activos, precio aceptado y stock suficiente. Una compra válida crea la orden `EN_PROCESO`, registra sus líneas, importes y datos de empresa históricos, descuenta existencias y vacía el carrito en una operación consistente. Si alguna línea falla, no se crea una orden parcial, no se descuenta stock y se conserva el carrito. Si el precio cambió, se pide aceptar el total actualizado antes de confirmar.
 
-La confirmación usa una clave de idempotencia para que un doble clic o reintento de red no cree varias órdenes. `USER` ve únicamente sus compras; `ADMIN` y `BILLING` pueden consultarlas. Las órdenes conservan una instantánea de nombres, precios y cantidades para que cambios posteriores del catálogo no alteren la compra histórica.
+La confirmación usa una clave de idempotencia para que un doble clic o reintento de red no cree varias órdenes. `USER` ve únicamente sus compras; `ADMIN` y `BILLING` pueden buscar y filtrar órdenes de forma paginada. Las órdenes conservan una instantánea de nombres, precios, cantidades e identidad de la empresa para que cambios posteriores no alteren la compra histórica.
 
 ### Inventario
 
@@ -116,7 +126,8 @@ La [spec de facturación](openspec/changes/ecommerce-tecnologico/specs/internal-
 
 - `ADMIN` o `BILLING` puede emitir una factura interna desde una orden `EN_PROCESO`. Se copian los datos e importes históricos, se asigna un número interno único y la orden pasa a `FACTURADO` en la misma transacción.
 - Una orden no puede producir dos facturas, incluso con solicitudes simultáneas.
-- También puede emitirse una factura manual sin orden. Tiene sus propios datos de destinatario y líneas y **no altera inventario**.
+- También puede emitirse una factura manual sin orden para un cliente registrado o un destinatario externo. El formulario ofrecerá autocompletado de clientes y productos, sin cargar listados completos en el navegador. La factura manual **no altera inventario**.
+- El [perfil de empresa](openspec/changes/ecommerce-tecnologico/specs/store-profile/spec.md), editable por `ADMIN`, contiene nombre visible, razón social, identificador fiscal y dirección física. Órdenes y facturas guardan copias históricas de los datos comerciales que les correspondan.
 - Una factura emitida se conserva como instantánea inmutable. Su PDF se puede descargar repetidamente sin emitir otra factura y debe identificarse como documento interno.
 - `USER` no tiene acceso a la gestión administrativa de facturas.
 
@@ -124,12 +135,14 @@ La [spec de facturación](openspec/changes/ecommerce-tecnologico/specs/internal-
 
 | Dominio | Entidades previstas | Relación principal |
 | --- | --- | --- |
-| Catálogo | `Product` | Un producto identifica una unidad vendible y expone el stock disponible por consulta al inventario. |
+| Catálogo | `Product`, `Category`, `Tag` | Un producto tiene categoría principal, etiquetas y slug; expone el stock por consulta al inventario. |
 | Acceso | `User`, `Session`, `Role` | El usuario posee carrito y órdenes; su rol determina permisos. |
 | Carrito | `Cart`, `CartItem` | Cada línea referencia un producto y una cantidad deseada. |
+| Deseos | `WishlistItem` | Relación única entre usuario y producto, sin reserva de stock. |
 | Órdenes | `Order`, `OrderLine` | La orden pertenece a un usuario y guarda instantáneas de sus líneas e importes. |
 | Inventario | `InventoryBalance`, `InventoryMovement` | Cada producto tiene existencias; los movimientos explican sus cambios. |
 | Facturación | `Invoice`, `InvoiceLine` | La factura puede vincularse a una orden; ese vínculo es opcional y único. |
+| Empresa | `StoreProfile` | Datos visibles y legales de la tienda, copiados a documentos al crearlos. |
 
 Los importes se guardarán en unidades monetarias menores enteras para evitar errores de punto flotante. El precio del producto es final en PEN y, en este alcance, el total es la suma de las líneas sin desglose tributario separado.
 
@@ -156,14 +169,14 @@ Estas capacidades exigirán nuevas decisiones y cambios SDD si se incorporan. En
 
 ## Plan para la implementación futura
 
-La [lista de tareas](openspec/changes/ecommerce-tecnologico/tasks.md) organiza 23 pasos verificables en siete grupos:
+La [lista de tareas](openspec/changes/ecommerce-tecnologico/tasks.md) organiza 36 pasos verificables en siete grupos:
 
-1. Monorepo, PostgreSQL y contrato OpenAPI.
+1. Monorepo, PostgreSQL, contrato OpenAPI, layouts y temas independientes.
 2. Identidad, sesiones, roles y autorización.
-3. Catálogo, administración de productos e inventario.
-4. Carrito y su interfaz.
+3. Catálogo, categorías, inventario, perfil de empresa y experiencia comercial.
+4. Carrito, lista de deseos y sus interfaces.
 5. Checkout, consistencia de stock, órdenes y Mis Compras.
 6. Facturación interna, numeración, interfaz y PDF.
-7. Encaminamiento de la API y recorrido integrado de extremo a extremo.
+7. Encaminamiento de la API, dashboard por rol y recorrido integrado de extremo a extremo.
 
 La implementación comenzará en una etapa posterior mediante el flujo de aplicación del cambio OpenSpec. Hasta entonces, este repositorio documenta **lo planificado**, no funciones ya disponibles.

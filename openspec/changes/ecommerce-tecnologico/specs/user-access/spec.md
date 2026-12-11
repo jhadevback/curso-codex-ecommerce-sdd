@@ -49,3 +49,7 @@ El sistema SHALL permitir a ADMIN consultar y gestionar cuentas y roles; SHALL i
 #### Scenario: Cambio de rol autorizado
 - **WHEN** ADMIN cambia el rol de una cuenta
 - **THEN** las solicitudes posteriores de esa cuenta se evalúan con el nuevo rol
+
+#### Scenario: Búsqueda paginada de clientes
+- **WHEN** ADMIN busca usuarios por nombre o correo y solicita una página
+- **THEN** recibe solo coincidencias autorizadas, su total filtrado y metadatos de paginación comunes

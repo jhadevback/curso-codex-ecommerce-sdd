@@ -8,11 +8,12 @@
 
 ## Producto y primer alcance
 
-Tienda para Perú con precios finales en PEN. Incluye catálogo de productos tecnológicos, administración de productos, usuarios y roles, carrito, checkout, órdenes, inventario y facturas internas con PDF.
+Tienda para Perú con precios finales en PEN. Incluye catálogo con categorías, etiquetas y slugs, administración de productos, usuarios y roles, carrito, lista de deseos, checkout, órdenes, inventario, perfil de empresa y facturas internas con PDF. El storefront y el backoffice tienen identidades visuales separadas y temas claro/oscuro independientes.
 
 - El checkout confirma una compra **sin pasarela de pago**. La orden nace `EN_PROCESO` y el stock se descuenta al confirmarla.
 - Una factura puede generarse desde una orden o manualmente. Facturar la orden la pasa a `FACTURADO`; una orden solo puede tener una factura. La factura manual no modifica inventario.
 - Las facturas son **documentos internos**, no comprobantes fiscales electrónicos.
+- `ADMIN` configura nombre visible, razón social, identificador fiscal y dirección física de la tienda. La orden y la factura conservan una copia histórica de los datos de empresa aplicables.
 - Fuera del primer alcance: cobro real, emisión fiscal electrónica, envíos, despacho, devoluciones, cancelaciones de orden, variantes de producto, múltiples almacenes y carga de imágenes al servidor.
 
 ## Arquitectura planificada
@@ -35,13 +36,18 @@ packages/api-contract (OpenAPI y cliente/tipos generados)
 - PostgreSQL y sus migraciones pertenecen al backend. La web comparte el contrato HTTP y sus tipos generados, nunca modelos de persistencia.
 - Inventario es la fuente del stock. El stock mostrado con un producto es una lectura de inventario, no un segundo valor editable en catálogo.
 - Guardar dinero en unidades monetarias menores enteras. Cada producto representa una unidad vendible y su imagen es inicialmente una URL.
+- Mantener dos layouts y sistemas de tokens visuales separados: storefront comercial y backoffice minimalista, elegante y empresarial. Cada uno tiene un switch claro/oscuro con preferencia propia guardada en el navegador; el tema de un área no cambia el de la otra.
+- El backoffice abre en un dashboard: `ADMIN` ve productos activos, productos sin stock, órdenes `EN_PROCESO` y facturas; `BILLING` ve solo órdenes `EN_PROCESO` y facturas. Calcular indicadores en la API respetando el rol.
+- Tienda: navbar superior, logo SVG, contador del carrito, hero con buscador y filtros izquierdos colapsables. Backoffice: menú izquierdo colapsable, filtros derechos colapsables y búsqueda sobre las tablas. Usar avisos de éxito/error y confirmar eliminaciones o desactivaciones con un modal accesible.
 
 ## Invariantes de negocio y seguridad
 
 - La API calcula subtotales y totales. El carrito no reserva stock. Durante checkout revalidar productos activos, precio aceptado y existencias.
+- La lista de deseos pertenece al usuario, no reserva stock y no permite comprar directamente productos inactivos. Categorías y productos publicados usan slugs únicos y estables; `ADMIN` puede administrar categorías.
+- Buscar, filtrar y paginar los listados en la API. Usar la misma estructura `items`, `page`, `pageSize`, `total` y `totalPages`; no descargar listados completos para paginar, hacer autocompletado o calcular el dashboard en la web.
 - Crear orden y líneas, descontar stock, registrar movimientos y vaciar el carrito en una transacción. Ante un fallo, no crear una orden parcial ni perder el carrito.
 - Impedir stock negativo bajo concurrencia y hacer checkout idempotente para evitar órdenes y descuentos duplicados.
-- La orden guarda una instantánea de nombres, precios y cantidades. La factura guarda sus propios datos; cambios posteriores del catálogo no reescriben el historial.
+- La orden guarda una instantánea de nombres, precios, cantidades y datos de empresa. La factura guarda sus propios datos; cambios posteriores del catálogo o perfil no reescriben el historial.
 - Emitir factura desde orden, asignar número interno y cambiarla a `FACTURADO` atómicamente. Impedir doble facturación concurrente. Descargar el PDF no vuelve a emitir la factura.
 - El registro público crea `USER`. `ADMIN` administra productos, inventario, usuarios y roles; `BILLING` consulta órdenes y gestiona facturas; `USER` compra y consulta solo su carrito y órdenes. Verificar rol y propiedad del recurso **en cada operación de la API**.
 - Usar sesiones con cookies seguras y revocables y proteger mutaciones frente a CSRF. Ocultar controles en la UI no sustituye la autorización de la API.
@@ -55,12 +61,16 @@ packages/api-contract (OpenAPI y cliente/tipos generados)
 | Sesión | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | Público o autenticado según operación |
 | Catálogo | `GET /api/products`, `GET /api/products/{id}` | Público |
 | Productos administrativos | `POST /api/products`, `PATCH /api/products/{id}` | `ADMIN` |
+| Categorías y etiquetas | Listado, filtros y administración bajo `/api/categories` y recursos de etiquetas por definir | Público para consulta; `ADMIN` para cambios |
 | Carrito | Operaciones de consulta, líneas y vaciado bajo `/api/cart` | `USER`, solo el propio |
+| Lista de deseos | Consulta y cambios bajo `/api/wishlist` | `USER`, solo la propia |
 | Órdenes | Checkout, Mis Compras y consulta administrativa bajo `/api/orders` | `USER` para propias; `ADMIN` y `BILLING` para gestión |
 | Inventario | Consulta y ajustes bajo `/api/inventory` | `ADMIN` para ajustes |
 | Facturas | Emisión, consulta y PDF bajo `/api/invoices`; candidato `POST /api/orders/{id}/invoice` | `ADMIN` y `BILLING` |
+| Empresa | Consulta y edición del perfil bajo `/api/store-profile` | `ADMIN` para edición |
+| Dashboard | Resumen de indicadores bajo `/api/admin/dashboard` | `ADMIN` y `BILLING`, con datos según rol |
 
-El contrato debe definir errores de validación, autenticación, autorización, cambio de precio, stock insuficiente e intento duplicado. No tratar las rutas candidatas de esta tabla como definitivas hasta aprobarlas en OpenAPI.
+El contrato debe definir errores de validación, autenticación, autorización, cambio de precio, stock insuficiente e intento duplicado, además de filtros y paginación uniforme. No tratar las rutas candidatas de esta tabla como definitivas hasta aprobarlas en OpenAPI.
 
 ## Skills locales y disparadores
 

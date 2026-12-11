@@ -41,3 +41,10 @@ La API SHALL presentar la cantidad vendible actual a catálogo y carrito sin per
 #### Scenario: Lectura de disponibilidad
 - **WHEN** se consulta un producto activo
 - **THEN** la disponibilidad mostrada corresponde al stock vendible vigente
+
+### Requirement: Listado administrativo de movimientos
+La API SHALL permitir a ADMIN buscar, filtrar y paginar movimientos de inventario con la estructura de paginación común.
+
+#### Scenario: Movimientos de un producto
+- **WHEN** ADMIN filtra movimientos por producto y solicita una página
+- **THEN** recibe solo los movimientos coincidentes, su total filtrado y los metadatos de paginación

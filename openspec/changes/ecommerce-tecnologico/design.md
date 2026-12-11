@@ -2,7 +2,7 @@
 
 ## Context
 
-El repositorio solo contiene la configuración OpenSpec. Ver `proposal.md` para el motivo y las seis especificaciones de este cambio para el comportamiento esperado. El primer checkout confirma una orden sin procesar pagos; las facturas son documentos internos para Perú.
+El repositorio contiene la planificación OpenSpec, sin aplicaciones implementadas. Ver `proposal.md` para el motivo y las especificaciones de este cambio para el comportamiento esperado. El primer checkout confirma una orden sin procesar pagos; las facturas son documentos internos para Perú.
 
 ## Goals / Non-Goals
 
@@ -11,6 +11,8 @@ El repositorio solo contiene la configuración OpenSpec. Ver `proposal.md` para 
 - Mantener web y API como procesos independientes y hacer de REST el único límite de datos del frontend.
 - Concentrar invariantes comerciales, autorización y transacciones en el backend.
 - Permitir validar el contrato y los escenarios de concurrencia de forma automatizada.
+- Reutilizar estructura visual y comportamiento de búsqueda, filtros, paginación y avisos sin duplicar lógica de dominio en la web.
+- Dar a la tienda y al backoffice identidades visuales separadas, cada una con temas claro y oscuro propios.
 
 **Non-Goals:**
 
@@ -29,15 +31,15 @@ Un servicio NestJS contiene módulos de catálogo, acceso, carrito, órdenes, in
 
 ### Modelo y dinero
 
-`Product` tiene id, nombre, descripción, precio final en PEN, URL de imagen, fecha de creación y estado. Cada producto representa una unidad vendible; no hay variantes iniciales. `InventoryBalance` y `InventoryMovement` son dueños del stock; la respuesta de producto incorpora la cantidad vendible. `Cart` y `CartItem` pertenecen a `User`. `Order` y `OrderLine` almacenan una instantánea de nombre, precio y cantidad, así como comprador e importes. `Invoice` y `InvoiceLine` son independientes y `Invoice.orderId` es opcional y único cuando existe. Usar unidades monetarias menores enteras y cantidades enteras positivas; el precio mostrado es final y el total inicial es la suma de líneas, sin cálculo tributario separado. Alternativa: guardar stock editable en Product o importes flotantes; introduce dos fuentes de verdad y errores de redondeo.
+`Product` tiene id, nombre, descripción, precio final en PEN, URL de imagen, fecha de creación, estado, slug y una categoría principal. `Category` tiene nombre, slug y estado; `Tag` permite varias etiquetas por producto. Slugs únicos por tipo y estables tras publicar evitan que cambios de nombre rompan enlaces. Cada producto representa una unidad vendible; no hay variantes iniciales. `InventoryBalance` y `InventoryMovement` son dueños del stock; la respuesta de producto incorpora la cantidad vendible. `Cart` y `CartItem` pertenecen a `User`; `WishlistItem` guarda una referencia única por usuario y producto, sin reservar stock. `StoreProfile` contiene nombre visible, razón social, identificador fiscal y dirección física; su identidad comercial se copia a la orden y a la factura. `Order` y `OrderLine` almacenan instantáneas de comprador, empresa, productos e importes. `Invoice` y `InvoiceLine` son independientes y `Invoice.orderId` es opcional y único cuando existe. Usar unidades monetarias menores enteras y cantidades enteras positivas; el precio mostrado es final y el total inicial es la suma de líneas, sin cálculo tributario separado. Alternativa: guardar stock editable en Product o importes flotantes; introduce dos fuentes de verdad y errores de redondeo.
 
 ### Checkout e inventario
 
-El carrito no reserva. Al confirmar, la API verifica autenticación, clave de idempotencia, carrito no vacío, productos activos, precios aceptados y existencias. Una transacción bloquea o actualiza condicionalmente las filas de existencias en orden estable, crea orden y líneas, registra salidas, reduce stock y vacía el carrito. Ante cualquier fallo se revierte todo. La API informa al usuario de un cambio de precio antes de aceptar un total nuevo. Una restricción de stock no negativo y pruebas concurrentes respaldan la regla. No se crea una orden parcial. Alternativa: reservar al añadir al carrito; requiere expiraciones y dejaría unidades inmovilizadas por carritos abandonados.
+El carrito y la lista de deseos no reservan. Al confirmar, la API verifica autenticación, perfil de empresa completo, clave de idempotencia, carrito no vacío, productos activos, precios aceptados y existencias. Una transacción bloquea o actualiza condicionalmente las filas de existencias en orden estable, crea orden y líneas con datos históricos de empresa, registra salidas, reduce stock y vacía el carrito. Ante cualquier fallo se revierte todo. La API informa al usuario de un cambio de precio antes de aceptar un total nuevo. Una restricción de stock no negativo y pruebas concurrentes respaldan la regla. No se crea una orden parcial. Alternativa: reservar al añadir al carrito; requiere expiraciones y dejaría unidades inmovilizadas por carritos abandonados.
 
 ### Órdenes y facturación
 
-La orden nace EN_PROCESO y pasa a FACTURADO solo al emitir su factura. Para este primer alcance, la gestión de órdenes por ADMIN/BILLING cubre listado, detalle y facturación; cancelaciones y despacho quedan fuera porque requieren nuevas reglas de restitución y logística. La emisión desde orden, numeración interna y cambio de estado ocurren en una transacción. Una restricción única sobre `orderId` impide doble facturación incluso bajo concurrencia. La factura manual no referencia orden ni inventario. Un contador transaccional asigna un número interno único y no consume número si la transacción falla. Las facturas emitidas son inmutables; el PDF se genera desde la instantánea guardada, marcado como documento interno. Alternativa: numeración mediante secuencia simple; puede dejar saltos al revertir transacciones.
+La orden nace EN_PROCESO y pasa a FACTURADO solo al emitir su factura. Para este primer alcance, la gestión de órdenes por ADMIN/BILLING cubre listado, detalle y facturación; cancelaciones y despacho quedan fuera porque requieren nuevas reglas de restitución y logística. La emisión desde orden, numeración interna y cambio de estado ocurren en una transacción. Una restricción única sobre `orderId` impide doble facturación incluso bajo concurrencia. La factura de orden toma los datos de empresa de la orden, aunque el perfil haya cambiado. La factura manual no referencia orden ni inventario y toma los datos vigentes del perfil. El formulario permite seleccionar un cliente registrado mediante autocompletado o ingresar un destinatario externo, y seleccionar productos mediante autocompletado para completar líneas sin descontar stock. Un contador transaccional asigna un número interno único y no consume número si la transacción falla. Las facturas emitidas son inmutables; el PDF se genera desde la instantánea guardada, marcado como documento interno. Alternativa: numeración mediante secuencia simple; puede dejar saltos al revertir transacciones.
 
 ### Identidad y autorización
 
@@ -45,7 +47,19 @@ La API gestiona credenciales y sesiones en cookies Secure/HttpOnly/SameSite, con
 
 ### Contrato, imágenes y errores
 
-Definir OpenAPI para recursos, paginación, errores de validación, conflicto de stock/precio, autenticación y permisos. El cliente tipado se genera desde el contrato; los modelos de base de datos no se comparten con web. En esta versión ADMIN proporciona una URL de imagen válida; almacenamiento y carga de archivos quedan fuera. La API responde con errores estables para que la web muestre la causa y conserve el carrito en un fallo de checkout.
+Definir OpenAPI para recursos, paginación, filtros, búsqueda, sugerencias de autocompletado y errores de validación, conflicto de stock/precio, autenticación y permisos. Todos los endpoints de listado devuelven `items`, `page`, `pageSize`, `total` y `totalPages` calculados por backend; búsqueda y filtros se aplican antes de paginar. Las sugerencias de productos y clientes se consultan a la API con límite de resultados y permisos adecuados; no se descarga el listado completo al navegador. El cliente tipado se genera desde el contrato; los modelos de base de datos no se comparten con web. En esta versión ADMIN proporciona una URL de imagen válida; almacenamiento y carga de archivos quedan fuera. La API responde con errores estables para que la web muestre la causa y conserve el carrito en un fallo de checkout.
+
+### Experiencia pública y backoffice
+
+La web tendrá dos layouts reutilizables. El público mantiene header con navbar superior, nombre de tienda y logo SVG, contador del carrito, enlaces de sesión, área de contenido y footer. La home suma un hero con imagen tecnológica y superposición semitransparente que preserve legibilidad, además de buscador conectado al catálogo. El catálogo coloca filtros colapsables a la izquierda. El backoffice sitúa navegación colapsable a la izquierda y filtros colapsables a la derecha para no competir con ella; cada tabla administrativa tiene búsqueda encima y utiliza paginación de backend. En pantallas estrechas, los paneles se presentan como controles plegables accesibles. Alternativa: filtros y navegación administrativa en el mismo lateral; se descarta por confundir dos funciones distintas.
+
+La identidad pública sigue patrones visuales de una tienda online: hero comercial, tarjetas de producto con imagen y precio destacados y acciones claras de exploración y compra. La identidad administrativa usa composición de dashboard, tablas y formularios sobrios, una paleta empresarial y menor énfasis decorativo. Compartir componentes accesibles y patrones de interacción cuando convenga, pero usar tokens de color, tipografía y superficie separados y acotados a cada layout. Alternativa: una paleta global para ambas áreas; se descarta porque diluiría la diferenciación solicitada.
+
+Cada layout expone su propio switch claro/oscuro. Guardar las preferencias en dos cookies no sensibles del navegador, una para storefront y otra para backoffice, y aplicar el tema al renderizar el layout para evitar un destello del tema equivocado. Sin preferencia previa, iniciar en claro. Los tokens de Tailwind/CSS se aplican bajo la raíz del layout, no globalmente; el cambio de un tema no altera el otro. Verificar contraste, foco visible y estados de tablas, modales, tarjetas e imágenes en ambos temas. Alternativa: persistir el tema en la cuenta; exigiría llamadas y estado de servidor sin aportar valor a esta primera versión.
+
+La entrada del backoffice es un dashboard con tarjetas de indicadores procedentes de un resumen REST autorizado, sin descargar listados completos para contar elementos. ADMIN consulta productos activos, productos sin stock, órdenes EN_PROCESO y facturas; BILLING recibe solo órdenes EN_PROCESO y facturas. Los agregados se calculan en la API respetando el rol. Alternativa: agregar los listados en el navegador; aumenta tráfico y puede revelar datos fuera de permiso.
+
+Un sistema compartido de avisos muestra éxito o error de las mutaciones, incluidos login/logout, productos y carrito, incluso tras navegación. Para eliminación o desactivación, usar un diálogo accesible estilizado con Tailwind y acciones de confirmar/cancelar; evita añadir SweetAlert2 para una necesidad que el sistema visual puede resolver. La eliminación solo se envía a la API tras confirmar. El logo SVG es un recurso visual de la web; el nombre visible proviene del perfil de empresa.
 
 ## Risks / Trade-offs
 
@@ -54,7 +68,13 @@ Definir OpenAPI para recursos, paginación, errores de validación, conflicto de
 - [Documento interno confundido con comprobante fiscal] → Etiqueta visible en UI/PDF y ausencia de afirmaciones de validez tributaria.
 - [Sesiones en cookie exponen mutaciones a CSRF] → Verificación de origen y token CSRF además de atributos seguros.
 - [Una sola base concentra carga y acoplamiento] → Límites de módulo, índices y observabilidad antes de considerar separación física.
+- [Filtros y búsquedas inconsistentes entre módulos] → Contrato de paginación común y pruebas de búsqueda combinada con filtros.
+- [Cambios del perfil alteran documentos históricos] → Copiar los datos de empresa al confirmar órdenes y emitir facturas manuales.
+- [Autocompletado expone datos de clientes] → Exigir rol administrativo y limitar campos y resultados de las sugerencias.
+- [Paletas compartidas mezclan las dos identidades] → Acotar tokens y estilos a cada layout y revisar pantallas representativas de ambas áreas.
+- [El tema cambia bruscamente durante la carga] → Leer la preferencia propia de cada layout antes del primer render y probar navegación y recarga.
+- [Dashboard muestra indicadores no autorizados] → Componer el resumen en la API según rol y probar permisos de cada agregado.
 
 ## Migration Plan
 
-Es un proyecto nuevo: crear workspace, migraciones y datos iniciales de roles; desplegar PostgreSQL y API antes de la web. Las migraciones deben poder revertirse durante desarrollo. No hay datos existentes que transformar.
+Es un proyecto nuevo: crear workspace, migraciones y datos iniciales de roles y perfil de empresa; desplegar PostgreSQL y API antes de la web. Configurar un perfil completo antes de permitir checkout. Las migraciones deben poder revertirse durante desarrollo. No hay datos existentes que transformar.

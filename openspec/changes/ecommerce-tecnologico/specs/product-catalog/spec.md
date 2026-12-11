@@ -7,18 +7,22 @@ Permite descubrir productos tecnológicos disponibles y mantener su información
 ## ADDED Requirements
 
 ### Requirement: Listado público
-El sistema SHALL mostrar únicamente productos activos, con búsqueda por nombre o descripción, orden estable y paginación con total de resultados.
+El sistema SHALL mostrar únicamente productos activos, con búsqueda por nombre o descripción, filtros por categoría, etiqueta, precio y disponibilidad, orden estable y paginación desde la API con total de resultados.
 
 #### Scenario: Búsqueda paginada
 - **WHEN** un visitante busca un término y solicita una página válida
 - **THEN** recibe los productos activos coincidentes, el total de coincidencias y la información de paginación
+
+#### Scenario: Filtros combinados
+- **WHEN** un visitante combina búsqueda, categoría y disponibilidad
+- **THEN** recibe solo productos activos que cumplen todos los criterios y el total corresponde al resultado filtrado
 
 #### Scenario: Parámetros inválidos
 - **WHEN** se solicita una página o tamaño fuera de los límites admitidos
 - **THEN** la API rechaza la solicitud con un error de validación
 
 ### Requirement: Detalle y disponibilidad
-El sistema SHALL exponer id, nombre, descripción, precio en PEN, imagen, fecha de creación, estado y stock disponible de cada producto activo.
+El sistema SHALL exponer id, nombre, descripción, precio en PEN, imagen, fecha de creación, estado, slug, categoría, etiquetas y stock disponible de cada producto activo.
 
 #### Scenario: Producto activo
 - **WHEN** un visitante abre el detalle de un producto activo
@@ -29,7 +33,7 @@ El sistema SHALL exponer id, nombre, descripción, precio en PEN, imagen, fecha 
 - **THEN** el detalle público no revela el producto como disponible para compra
 
 ### Requirement: Administración de productos
-El sistema SHALL permitir a ADMIN crear y editar productos con nombre, descripción, precio no negativo, imagen y estado activo o inactivo.
+El sistema SHALL permitir a ADMIN crear y editar productos con nombre, descripción, precio no negativo, imagen, categoría, etiquetas, slug y estado activo o inactivo.
 
 #### Scenario: Alta válida
 - **WHEN** ADMIN envía datos válidos para un producto nuevo
@@ -49,3 +53,32 @@ El sistema SHALL desactivar productos en lugar de borrarlos cuando tengan refere
 #### Scenario: Usuario sin permiso
 - **WHEN** USER intenta crear, editar o desactivar un producto
 - **THEN** la API deniega la operación
+
+### Requirement: Categorías administrables
+El sistema SHALL permitir a ADMIN crear, editar y desactivar categorías con nombre y slug únicos; una categoría con productos asociados no SHALL borrarse físicamente.
+
+#### Scenario: Crear categoría
+- **WHEN** ADMIN crea una categoría con nombre y slug válidos no utilizados
+- **THEN** queda disponible para clasificar productos y filtrar el catálogo
+
+#### Scenario: Retirar categoría usada
+- **WHEN** ADMIN retira una categoría asociada a productos
+- **THEN** se desactiva sin perder las asociaciones históricas y deja de ofrecerse para nuevas asignaciones
+
+### Requirement: Etiquetas y slugs
+El sistema SHALL permitir asociar varias etiquetas a un producto y SHALL mantener slugs únicos y estables para productos y categorías publicados.
+
+#### Scenario: Etiquetas de producto
+- **WHEN** ADMIN asigna etiquetas a un producto
+- **THEN** el detalle las muestra y el catálogo permite filtrar por ellas
+
+#### Scenario: Colisión de slug
+- **WHEN** ADMIN intenta guardar un slug ya usado por otro recurso del mismo tipo
+- **THEN** la API rechaza el cambio sin modificar el recurso
+
+### Requirement: Listados administrativos de catálogo
+La API SHALL permitir a ADMIN buscar, filtrar y paginar productos y categorías, incluidos los inactivos, con la estructura de paginación común.
+
+#### Scenario: Administración paginada
+- **WHEN** ADMIN busca productos de una categoría con estado inactivo
+- **THEN** recibe la página solicitada, el total filtrado y los metadatos de paginación
