@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Environment variables (keep templates in version control)
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Next.js and build output
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Tests and tooling
+coverage/
+.turbo/
+.vercel/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
